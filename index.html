@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PasteDex — Champions → SV Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #e3350d;
+  --red-dark: #b52a0a;
+  --red-light: #ff6b4a;
+  --yellow: #f5c518;
+  --yellow-dark: #c9a000;
+  --blue: #3b5dc9;
+  --blue-light: #5b7fec;
+  --navy: #1a1f3a;
+  --navy-light: #252b4a;
+  --white: #f8f6f0;
+  --gray: #c8c8c8;
+  --gray-dark: #888;
+  --green: #43b047;
+  --purple: #8b5cf6;
+  --card-bg: #ffffff;
+  --border: #e0ddd5;
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-body: 'Nunito', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--navy);
+  color: var(--white);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ---- POKEBALL BG PATTERN ---- */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(227,53,13,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(59,93,201,0.08) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='80' height='80' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='40' cy='40' r='18' fill='none' stroke='rgba(255,255,255,0.03)' stroke-width='1.5'/%3E%3Cline x1='22' y1='40' x2='58' y2='40' stroke='rgba(255,255,255,0.03)' stroke-width='1.5'/%3E%3Ccircle cx='40' cy='40' r='5' fill='none' stroke='rgba(255,255,255,0.03)' stroke-width='1.5'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
+
+/* ---- HEADER ---- */
+header {
+  padding: 36px 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pokeball-icon {
+  width: 52px; height: 52px; flex-shrink: 0;
+  position: relative;
+}
+.pokeball-icon svg { width: 100%; height: 100%; }
+
+h1 {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: var(--yellow);
+  text-shadow: 3px 3px 0 var(--yellow-dark), 0 0 20px rgba(245,197,24,0.3);
+  line-height: 1.8;
+  letter-spacing: 0;
+}
+h1 span {
+  display: block;
+  font-size: 9px;
+  color: var(--gray);
+  text-shadow: none;
+  margin-top: 6px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ---- DIVIDER ---- */
+.divider {
+  height: 4px;
+  background: linear-gradient(90deg, var(--red) 0%, var(--red) 48%, #111 48%, #111 52%, #fff 52%, #fff 100%);
+  border-radius: 2px;
+  margin-bottom: 28px;
+  opacity: 0.5;
+}
+
+/* ---- PANELS ---- */
+.panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+@media (max-width: 700px) { .panels { grid-template-columns: 1fr; } }
+
+.panel {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.panel-header .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+}
+.dot-red { background: var(--red); box-shadow: 0 0 8px var(--red-light); }
+.dot-blue { background: var(--blue-light); box-shadow: 0 0 8px var(--blue-light); }
+
+.panel-label {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--gray);
+  letter-spacing: 1px;
+}
+.panel-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--yellow);
+  background: rgba(245,197,24,0.12);
+  border: 1px solid rgba(245,197,24,0.3);
+  border-radius: 99px;
+  padding: 2px 8px;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  height: 280px;
+  background: transparent;
+  border: none;
+  color: rgba(255,255,255,0.85);
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  padding: 14px 16px;
+  resize: none;
+  outline: none;
+}
+textarea::placeholder { color: rgba(255,255,255,0.2); }
+
+/* ---- ACTIONS ---- */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  padding: 10px 22px;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+}
+.btn:active { transform: scale(0.96); }
+
+.btn-convert {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red-dark);
+  box-shadow: 0 4px 0 var(--red-dark), 0 0 20px rgba(227,53,13,0.3);
+}
+.btn-convert:hover { background: var(--red-light); box-shadow: 0 4px 0 var(--red-dark), 0 0 30px rgba(227,53,13,0.5); }
+
+.btn-copy {
+  background: rgba(255,255,255,0.08);
+  color: var(--white);
+  border-color: rgba(255,255,255,0.15);
+}
+.btn-copy:hover { background: rgba(255,255,255,0.14); }
+
+.btn-clear {
+  background: transparent;
+  color: var(--gray-dark);
+  border-color: transparent;
+  font-size: 12px;
+}
+.btn-clear:hover { color: var(--gray); }
+
+.format-pill {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.4);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 99px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arrow { color: var(--yellow); font-size: 14px; }
+
+/* ---- POKEMON CARDS ---- */
+.cards-section { margin-top: 8px; }
+.cards-title {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--yellow);
+  margin-bottom: 16px;
+  letter-spacing: 1px;
+}
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+@media (max-width: 600px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.poke-card {
+  background: linear-gradient(145deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.03) 100%);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px;
+  padding: 14px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: cardIn 0.35s ease both;
+  position: relative;
+  overflow: hidden;
+}
+.poke-card::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: var(--card-accent, rgba(255,255,255,0.04));
+  pointer-events: none;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.portrait-frame {
+  width: 88px; height: 88px;
+  border: 3px solid rgba(255,255,255,0.15);
+  border-radius: 10px;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 4px 16px rgba(0,0,0,0.5);
+  flex-shrink: 0;
+}
+.poke-sprite {
+  width: 80px; height: 80px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.poke-sprite.error { opacity: 0.2; filter: grayscale(1); }
+
+.poke-name {
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--white);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.poke-nature {
+  font-size: 10px;
+  color: var(--gray-dark);
+  font-weight: 600;
+}
+
+.ev-bars { width: 100%; display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+
+.ev-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 24px;
+  align-items: center;
+  gap: 5px;
+}
+.ev-stat-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--gray-dark);
+  text-align: right;
+}
+.ev-bar-track {
+  height: 5px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.ev-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+.ev-val {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--white);
+  text-align: right;
+}
+
+/* stat color per stat */
+.bar-hp   { background: var(--green); }
+.bar-atk  { background: var(--red); }
+.bar-def  { background: var(--yellow); }
+.bar-spa  { background: var(--blue-light); }
+.bar-spd  { background: var(--purple); }
+.bar-spe  { background: #f97316; }
+
+.poke-total {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--yellow);
+  margin-top: 2px;
+}
+
+.btn-copy-mon {
+  margin-top: 4px;
+  width: 100%;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+.btn-copy-mon:hover { background: rgba(255,255,255,0.1); color: var(--white); border-color: rgba(255,255,255,0.25); }
+.btn-copy-mon.copied { background: rgba(67,176,71,0.15); color: var(--green); border-color: rgba(67,176,71,0.4); }
+
+.card-actions { display: flex; gap: 6px; width: 100%; margin-top: 4px; }
+.card-actions .btn-copy-mon { margin-top: 0; flex: 1; }
+
+.btn-shiny {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 12px;
+  width: 32px; height: 28px;
+  border-radius: 99px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.4);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.btn-shiny:hover { background: rgba(255,255,255,0.1); color: var(--white); }
+.btn-shiny.active {
+  background: rgba(245,197,24,0.15);
+  border-color: rgba(245,197,24,0.5);
+  color: var(--yellow);
+  text-shadow: 0 0 8px var(--yellow);
+}
+.portrait-frame.shiny {
+  border-color: rgba(245,197,24,0.6);
+  box-shadow: inset 0 0 0 1px rgba(245,197,24,0.2), 0 0 16px rgba(245,197,24,0.25), 0 4px 16px rgba(0,0,0,0.5);
+}
+
+/* ---- LOG ---- */
+.log-section {
+  margin-top: 24px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.log-header {
+  padding: 8px 14px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--gray-dark);
+  letter-spacing: 1px;
+}
+.log-body {
+  padding: 12px 14px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: rgba(255,255,255,0.35);
+  line-height: 1.8;
+  max-height: 160px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* ---- EMPTY STATE ---- */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: rgba(255,255,255,0.2);
+}
+.empty-state .big-ball {
+  font-size: 64px;
+  display: block;
+  margin-bottom: 16px;
+  filter: grayscale(1) opacity(0.2);
+}
+.empty-state p {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 2;
+}
+
+/* ---- SCROLLBAR ---- */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="pokeball-icon">
+      <svg viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="26" cy="26" r="24" fill="#e3350d" stroke="#111" stroke-width="2.5"/>
+        <rect x="2" y="23.5" width="48" height="5" fill="#111"/>
+        <circle cx="26" cy="26" r="24" fill="none" stroke="#111" stroke-width="2.5"/>
+        <path d="M2 26 A24 24 0 0 1 50 26" fill="#f8f6f0"/>
+        <circle cx="26" cy="26" r="8" fill="#f8f6f0" stroke="#111" stroke-width="2.5"/>
+        <circle cx="26" cy="26" r="4" fill="#e3350d" stroke="#111" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <h1>PasteDex
+      <span>Champions VGC → Scarlet &amp; Violet converter</span>
+    </h1>
+  </header>
+
+  <div class="divider"></div>
+
+  <div class="panels">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="dot dot-red"></div>
+        <span class="panel-label">Input — Champions format</span>
+        <span class="panel-badge" id="in-count" style="display:none"></span>
+      </div>
+      <textarea id="inp" placeholder="Paste your Champions VGC pokepaste here...
+
+Garchomp @ Haban Berry
+Ability: Rough Skin
+Level: 50
+EVs: 32 HP / 7 Atk / 1 Def / 1 SpD / 25 Spe
+Adamant Nature
+- Dragon Claw
+- Earthquake
+- Rock Slide
+- Protect" spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="dot dot-blue"></div>
+        <span class="panel-label">Output — SV format</span>
+        <span class="panel-badge" id="out-badge" style="display:none">510 EVs</span>
+      </div>
+      <textarea id="out" readonly placeholder="Converted paste will appear here..." spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-convert" onclick="convert()">⚡ Convert</button>
+    <button class="btn btn-copy" onclick="copyOut()" id="copy-btn">Copy output</button>
+    <button class="btn btn-clear" onclick="clearAll()">✕ Clear</button>
+    <div class="format-pill">
+      <span>66 pts</span>
+      <span class="arrow">→</span>
+      <span>510 pts &nbsp;· no items</span>
+    </div>
+  </div>
+
+  <div id="cards-section" class="cards-section" style="display:none">
+    <div class="cards-title">▶ YOUR TEAM</div>
+    <div class="cards-grid" id="cards-grid"></div>
+  </div>
+
+  <div id="empty-state" class="empty-state">
+    <span class="big-ball">⬤</span>
+    <p>Paste your Champions pokepaste<br>and hit Convert to begin</p>
+  </div>
+
+  <div id="log-section" class="log-section" style="display:none">
+    <div class="log-header">▶ CONVERSION LOG</div>
+    <div class="log-body" id="log-body"></div>
+  </div>
+
+</div>
+
+<script>
+const STAT_KEYS = ['HP','Atk','Def','SpA','SpD','Spe'];
+const SV_TOTAL = 510;
+const SV_MAX = 252;
+
+const STAT_COLORS = {
+  HP: 'bar-hp', Atk: 'bar-atk', Def: 'bar-def',
+  SpA: 'bar-spa', SpD: 'bar-spd', Spe: 'bar-spe'
+};
+
+const ACCENTS = [
+  'rgba(227,53,13,0.15)', 'rgba(59,93,201,0.15)', 'rgba(67,176,71,0.15)',
+  'rgba(245,197,24,0.15)', 'rgba(139,92,246,0.15)', 'rgba(249,115,22,0.15)'
+];
+
+// Live array of card state objects — each holds the converted base text + current shiny flag
+let liveCards = [];
+
+function parseEVs(line) {
+  const evs = {HP:0,Atk:0,Def:0,SpA:0,SpD:0,Spe:0};
+  const part = line.replace(/^EVs:\s*/i,'');
+  for (const m of [...part.matchAll(/(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)/g)]) evs[m[2]] = parseInt(m[1]);
+  return evs;
+}
+
+function scaleEVs(evs) {
+  const total = Object.values(evs).reduce((a,b)=>a+b,0);
+  if (total === 0) return { scaled: {...evs}, log: 'All EVs 0, nothing to scale.' };
+  const ratio = SV_TOTAL / total;
+  const scaled = {};
+  for (const k of STAT_KEYS) scaled[k] = Math.min(SV_MAX, Math.round(evs[k] * ratio));
+  let current = Object.values(scaled).reduce((a,b)=>a+b,0);
+  const diff = SV_TOTAL - current;
+  const log = [`Input total: ${total} → ratio ×${ratio.toFixed(2)} → raw: ${current}, diff: ${diff >= 0 ? '+' : ''}${diff}`];
+  if (diff !== 0) {
+    const eligible = STAT_KEYS.filter(k => diff > 0 ? scaled[k] < SV_MAX : scaled[k] > 0);
+    const shuffled = eligible.slice().sort(() => Math.random() - 0.5);
+    let rem = Math.abs(diff);
+    for (const k of shuffled) {
+      if (rem === 0) break;
+      const step = Math.min(rem, diff > 0 ? SV_MAX - scaled[k] : scaled[k]);
+      scaled[k] += diff > 0 ? step : -step;
+      rem -= step;
+      log.push(`  Adjusted ${k} by ${diff > 0 ? '+' : '-'}${step} → ${scaled[k]}`);
+    }
+  }
+  const finalTotal = Object.values(scaled).reduce((a,b)=>a+b,0);
+  log.push(`Final total: ${finalTotal}`);
+  return { scaled, log: log.join('\n') };
+}
+
+function evLine(evs) {
+  const parts = STAT_KEYS.filter(k=>evs[k]>0).map(k=>`${evs[k]} ${k}`);
+  return parts.length ? `EVs: ${parts.join(' / ')}` : 'EVs: 4 HP';
+}
+
+function extractName(firstLine) {
+  return firstLine.replace(/@.*/, '').trim();
+}
+
+// Build the "base" text (no shiny line) and a "shiny" text version separately
+function convertBlock(block) {
+  const lines = block.split('\n');
+  const baseLines = [];   // lines without any shiny line — we insert it ourselves
+  let scaledEVs = null;
+  let rawName = '';
+  let nature = '';
+  let shiny = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (i === 0) {
+      rawName = extractName(line);
+      baseLines.push(rawName);
+      continue;
+    }
+    if (/^shiny:\s*yes/i.test(line.trim())) {
+      shiny = true;
+      // Don't push — we'll inject "Shiny: Yes" ourselves when needed
+      continue;
+    }
+    if (line.toLowerCase().startsWith('evs:')) {
+      const raw = parseEVs(line);
+      const { scaled, log } = scaleEVs(raw);
+      scaledEVs = { evs: scaled, log };
+      baseLines.push(evLine(scaled));
+      continue;
+    }
+    if (line.toLowerCase().includes('nature')) nature = line.trim();
+    baseLines.push(line);
+  }
+
+  // baseText never has a Shiny line; we inject it at export time
+  return { baseText: baseLines.join('\n'), name: rawName, scaledEVs, nature, shiny };
+}
+
+// Given the base text (no shiny line) and current shiny state, produce final export text
+function exportText(baseText, isShiny) {
+  if (!isShiny) return baseText;
+  // Insert "Shiny: Yes" after the first line (Pokémon name)
+  const lines = baseText.split('\n');
+  lines.splice(1, 0, 'Shiny: Yes');
+  return lines.join('\n');
+}
+
+// Rebuild the output textarea from current liveCards state
+function rebuildOutput() {
+  const out = liveCards.map(c => exportText(c.baseText, c.isShiny)).join('\n\n');
+  document.getElementById('out').value = out;
+}
+
+// ---- Sprite helpers ----
+
+function toPokeApiSlug(rawName) {
+  return rawName.toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim().replace(/\s+/g, '-');
+}
+
+function pmdPortraitUrl(dexId, shiny = false) {
+  const padded = String(dexId).padStart(4, '0');
+  return shiny
+    ? `https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/${padded}/Shiny/Normal.png`
+    : `https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/${padded}/Normal.png`;
+}
+
+function pokeApiFallbackUrl(slug) {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${slug}.png`;
+}
+
+const dexIdCache = {};
+async function resolvePmdUrl(rawName, shiny = false) {
+  const slug = toPokeApiSlug(rawName);
+  if (dexIdCache[slug] !== undefined) {
+    return dexIdCache[slug] === null ? pokeApiFallbackUrl(slug) : pmdPortraitUrl(dexIdCache[slug], shiny);
+  }
+  try {
+    const resp = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${slug}`);
+    if (!resp.ok) throw new Error('not found');
+    const json = await resp.json();
+    dexIdCache[slug] = json.id;
+    return pmdPortraitUrl(json.id, shiny);
+  } catch {
+    dexIdCache[slug] = null;
+    return pokeApiFallbackUrl(slug);
+  }
+}
+
+function loadPortrait(img, name, shiny) {
+  resolvePmdUrl(name, shiny).then(url => {
+    // Clear previous error handler before switching src
+    img.onerror = null;
+    img.src = url;
+    img.style.imageRendering = 'pixelated';
+    img.onerror = function() {
+      this.onerror = null;
+      if (shiny) {
+        // Shiny portrait missing — fall back silently to normal
+        resolvePmdUrl(name, false).then(u => { img.src = u; });
+      } else {
+        const fallback = pokeApiFallbackUrl(toPokeApiSlug(name));
+        if (this.src !== fallback) {
+          this.src = fallback;
+          this.style.imageRendering = 'auto';
+          this.onerror = function() { this.classList.add('error'); this.onerror = null; };
+        } else {
+          this.classList.add('error');
+        }
+      }
+    };
+  });
+}
+
+// ---- Card renderer ----
+
+function renderCard(data, idx, cardState) {
+  const { name, scaledEVs, nature } = data;
+  const evs = scaledEVs ? scaledEVs.evs : {HP:0,Atk:0,Def:0,SpA:0,SpD:0,Spe:0};
+  const total = Object.values(evs).reduce((a,b)=>a+b,0);
+
+  const card = document.createElement('div');
+  card.className = 'poke-card';
+  card.style.setProperty('--card-accent', ACCENTS[idx % ACCENTS.length]);
+  card.style.animationDelay = `${idx * 60}ms`;
+
+  // Portrait
+  const portraitWrap = document.createElement('div');
+  portraitWrap.className = 'portrait-frame';
+  const img = document.createElement('img');
+  img.className = 'poke-sprite';
+  img.alt = name;
+  img.src = '';
+  portraitWrap.appendChild(img);
+
+  if (cardState.isShiny) portraitWrap.classList.add('shiny');
+  loadPortrait(img, name, cardState.isShiny);
+
+  // Name
+  const nameEl = document.createElement('div');
+  nameEl.className = 'poke-name';
+  nameEl.textContent = name.toUpperCase();
+
+  // Nature
+  const natureEl = document.createElement('div');
+  natureEl.className = 'poke-nature';
+  natureEl.textContent = nature || '';
+
+  // EV bars
+  const bars = document.createElement('div');
+  bars.className = 'ev-bars';
+  for (const k of STAT_KEYS) {
+    const val = evs[k];
+    const pct = Math.round((val / SV_MAX) * 100);
+    const row = document.createElement('div');
+    row.className = 'ev-row';
+    row.innerHTML = `
+      <span class="ev-stat-label">${k}</span>
+      <div class="ev-bar-track"><div class="ev-bar-fill ${STAT_COLORS[k]}" style="width:${pct}%"></div></div>
+      <span class="ev-val">${val}</span>`;
+    bars.appendChild(row);
+  }
+
+  // Total
+  const totalEl = document.createElement('div');
+  totalEl.className = 'poke-total';
+  totalEl.textContent = `${total} EVs`;
+
+  // Actions
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+
+  const shinyBtn = document.createElement('button');
+  shinyBtn.className = 'btn-shiny' + (cardState.isShiny ? ' active' : '');
+  shinyBtn.title = 'Toggle shiny';
+  shinyBtn.textContent = '✦';
+  shinyBtn.onclick = () => {
+    cardState.isShiny = !cardState.isShiny;
+    shinyBtn.classList.toggle('active', cardState.isShiny);
+    portraitWrap.classList.toggle('shiny', cardState.isShiny);
+    loadPortrait(img, name, cardState.isShiny);
+    rebuildOutput();
+  };
+
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'btn-copy-mon';
+  copyBtn.textContent = '⎘ copy';
+  copyBtn.onclick = () => {
+    const txt = exportText(cardState.baseText, cardState.isShiny);
+    navigator.clipboard.writeText(txt).then(() => {
+      copyBtn.textContent = '✓ copied!';
+      copyBtn.classList.add('copied');
+      setTimeout(() => { copyBtn.textContent = '⎘ copy'; copyBtn.classList.remove('copied'); }, 1600);
+    });
+  };
+
+  actions.append(shinyBtn, copyBtn);
+  card.append(portraitWrap, nameEl, natureEl, bars, totalEl, actions);
+  return card;
+}
+
+// ---- Main convert ----
+
+function convert() {
+  const inp = document.getElementById('inp').value.trim();
+  if (!inp) return;
+
+  const blocks = inp.split(/\n{2,}/).filter(b => b.trim());
+  const allLogs = [];
+  liveCards = [];
+
+  document.getElementById('in-count').style.display = 'inline';
+  document.getElementById('in-count').textContent = `${blocks.length} Pokémon`;
+
+  for (const block of blocks) {
+    const result = convertBlock(block);
+    // cardState is the live mutable object shared between the card UI and rebuildOutput
+    const cardState = { baseText: result.baseText, isShiny: result.shiny };
+    liveCards.push(cardState);
+    if (result.scaledEVs) allLogs.push(`[${result.name}]\n${result.scaledEVs.log}`);
+  }
+
+  rebuildOutput();
+  document.getElementById('out-badge').style.display = 'inline';
+
+  const logSection = document.getElementById('log-section');
+  const logBody = document.getElementById('log-body');
+  logSection.style.display = 'block';
+  logBody.textContent = allLogs.join('\n\n');
+
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  // Re-parse blocks to get per-card render data alongside liveCards
+  blocks.forEach((block, i) => {
+    const result = convertBlock(block);
+    grid.appendChild(renderCard(result, i, liveCards[i]));
+  });
+
+  document.getElementById('cards-section').style.display = 'block';
+  document.getElementById('empty-state').style.display = 'none';
+}
+
+function copyOut() {
+  const v = document.getElementById('out').value;
+  if (!v) return;
+  navigator.clipboard.writeText(v).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy output', 1600);
+  });
+}
+
+function clearAll() {
+  document.getElementById('inp').value = '';
+  document.getElementById('out').value = '';
+  document.getElementById('log-body').textContent = '';
+  document.getElementById('log-section').style.display = 'none';
+  document.getElementById('cards-section').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'block';
+  document.getElementById('in-count').style.display = 'none';
+  document.getElementById('out-badge').style.display = 'none';
+  liveCards = [];
+}
+
+document.getElementById('inp').addEventListener('input', function() {
+  const blocks = this.value.trim().split(/\n{2,}/).filter(b => b.trim() && b.includes('Nature'));
+  const badge = document.getElementById('in-count');
+  if (blocks.length > 0) {
+    badge.style.display = 'inline';
+    badge.textContent = `${blocks.length} Pokémon`;
+  } else {
+    badge.style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
